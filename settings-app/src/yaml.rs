@@ -386,6 +386,19 @@ impl Config {
         self.save(lines)
     }
 
+    /// A new entry (lines written at the entry's own indentation) at the end of the mapping at `path`, after a blank line.
+    pub fn append_block(&mut self, path: &[&str], block: &[String]) -> Result<(), String> {
+        let mut lines = self.lines();
+        let (i, stop) = self.find(&lines, path).ok_or("that section is not in the file")?;
+        let last = (i + 1..stop).rev().find(|&j| !is_blank_or_comment(&lines[j])).unwrap_or(i);
+        let mut new = vec![String::new()];
+        new.extend(block.iter().cloned());
+        for (n, l) in new.into_iter().enumerate() {
+            lines.insert(last + 1 + n, l);
+        }
+        self.save(lines)
+    }
+
     /// A list of strings, written as a flow list. Commented-out items inside the old list are kept.
     pub fn set_list(&mut self, path: &[&str], items: &[String]) -> Result<(), String> {
         let mut lines = self.lines();

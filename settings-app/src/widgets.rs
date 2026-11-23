@@ -12,12 +12,44 @@ pub fn nice(key: &str) -> String {
     s
 }
 
+/// Widgets YASB has that a config does not have until they are added: (name, type, title, what it is, the entry as written in config.yaml).
+const CATALOG: [(&str, &str, &str, &str, &str); 1] = [(
+    "komorebi_stack",
+    "komorebi.stack.StackWidget",
+    "Stack",
+    "The windows stacked in the focused spot, as buttons you can click or scroll between",
+    "  komorebi_stack:\n    type: \"komorebi.stack.StackWidget\"\n    options:\n      label_offline: \"Komorebi Offline\"\n      label_window: \"{title}\"\n      label_window_active: \"{title}\"\n      label_no_window: \"\"\n      show_icons: \"never\"\n      icon_size: 16\n      max_length: 18\n      max_length_active: 28\n      hide_if_offline: false\n      show_only_stack: true\n      enable_scroll_switching: true\n      reverse_scroll_direction: false",
+)];
+
+/// The widgets from the catalogue that are not in config.yaml yet, each with an Add button.
+fn catalog(app: &mut App, ui: &mut Ui) {
+    let present: Vec<String> = app.cfg.keys(&["widgets"]).iter().map(|w| app.cfg.string(&["widgets", w, "type"])).collect();
+    let missing: Vec<_> = CATALOG.iter().filter(|c| !present.iter().any(|t| t == c.1)).collect();
+    if missing.is_empty() {
+        return;
+    }
+    card(ui, "Add a widget", |ui| {
+        for (name, _, title, note, block) in missing {
+            let add = row(ui, title, &format!("{note}. It is added to config.yaml; put it on a bar from the Bar page"), |ui| button(ui, "Add", false).clicked());
+            if add {
+                let lines: Vec<String> = block.split('\n').map(String::from).collect();
+                let r = app.cfg.append_block(&["widgets"], &lines);
+                if r.is_ok() {
+                    app.widget = name.to_string();
+                }
+                app.done(r);
+            }
+        }
+    });
+}
+
 pub fn show(app: &mut App, ui: &mut Ui) {
     let widgets = app.cfg.keys(&["widgets"]);
     if widgets.is_empty() {
         text(ui, "config.yaml has no widgets.", 14.0, MUTED);
         return;
     }
+    catalog(app, ui);
     sizes(app, ui);
     let total = widgets.len();
     for (index, w) in widgets.iter().enumerate() {
